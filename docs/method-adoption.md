@@ -11,7 +11,7 @@ Adopts [Impatient Programming v2.0](https://github.com/ag0os/method-imp/tree/v2.
 - CK-4: first baseline is zero dead-code, complexity and duplicate findings. The current gate enforces absolute zero; later changes require a merge-base comparison and reasoned inherited debt. Exception, 2026-12-14: health is not compared against the merge base, and what the checks read is not guarded beyond what REPO-1 pins; revisited after the first automated change on the repository.
 - BD-4: proposed integration limit is one day or the shorter agreement period, excluding time waiting for acceptance; update the base before resuming. Exception, 2026-12-14: the limit stays proposed, not settled, and no check measures branch age; revisited after the first automated change on the repository.
 - MG-5: fix labels name a live production defect and obligation; other work uses refine.
-- RC-2: each change record carries a short red excerpt. Exception, 2026-12-14: raw check output is not committed with the change record; revisited after the first automated change on the repository.
+- RC-2: each change record must include a short red excerpt. Exception, 2026-12-14: raw check output is not committed with the change record; revisited after the first automated change on the repository.
 
 2026-12-14: the owner gave the four exceptions above for this first phase, with no end date beyond the stated revisit. Asked whether to give dated exceptions for CK-3, CK-4 and BD-4 as recommended, the owner answered: "ok. lets move forward with your recommendations then". On RC-2, choosing between committing raw logs and an exception, the owner answered: "Exception for now".
 
