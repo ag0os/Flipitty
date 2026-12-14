@@ -7,10 +7,13 @@ Adopts [Impatient Programming v2.0](https://github.com/ag0os/method-imp/tree/v2.
 - CN-8: AGENTS.md carries Contract format, evidence requirements, labels, bug order and toolchain commands.
 - CK-1: types, all tests, lint and fallow analyses share one command with unconditional Linux CI wiring. The test gate fails when the test runner exits with a failure status or reports failed, cancelled, skipped or todo tests.
 - CK-2: every presentation names required checks that could not run or remain absent.
-- CK-3: mutation is advisory, outside the checks command; use the all-source side-effects-enabled command in AGENTS.md. Red regression tests remain the fallback for subprocess behavior.
-- CK-4: first baseline is zero dead-code, complexity and duplicate findings. The current gate enforces absolute zero; later changes require a merge-base comparison and reasoned inherited debt.
-- BD-4: proposed integration limit is one day or the shorter agreement period, excluding time waiting for acceptance; update the base before resuming.
+- CK-3: mutation is advisory, outside the checks command; use the all-source side-effects-enabled command in AGENTS.md. Red regression tests remain the fallback for subprocess behavior. Exception, 2026-12-14: mutation stays advisory and outside the checks command, and survivors are not compared against the merge base; revisited after the first automated change on the repository.
+- CK-4: first baseline is zero dead-code, complexity and duplicate findings. The current gate enforces absolute zero; later changes require a merge-base comparison and reasoned inherited debt. Exception, 2026-12-14: health is not compared against the merge base, and what the checks read is not guarded beyond what REPO-1 pins; revisited after the first automated change on the repository.
+- BD-4: proposed integration limit is one day or the shorter agreement period, excluding time waiting for acceptance; update the base before resuming. Exception, 2026-12-14: the limit stays proposed, not settled, and no check measures branch age; revisited after the first automated change on the repository.
 - MG-5: fix labels name a live production defect and obligation; other work uses refine.
+- RC-2: each change record carries a short red excerpt. Exception, 2026-12-14: raw check output is not committed with the change record; revisited after the first automated change on the repository.
+
+2026-12-14: the owner gave the four exceptions above for this first phase, with no end date beyond the stated revisit. Asked whether to give dated exceptions for CK-3, CK-4 and BD-4 as recommended, the owner answered: "ok. lets move forward with your recommendations then". On RC-2, choosing between committing raw logs and an exception, the owner answered: "Exception for now".
 
 Known gaps:
 
@@ -27,6 +30,6 @@ Known gaps:
 - JavaScript tooling unused locals, assertion quality and clones below fallow thresholds require review.
 - Branch-age and commit-label enforcement remains manual.
 
-TypeScript remains pinned to 5.9.3. Fallow 3.46.0 uses static estimated coverage, which does not prove runtime coverage; architecture boundaries and policy packs are not configured. No accepted exception to a missing method obligation is claimed.
+TypeScript remains pinned to 5.9.3. Fallow 3.46.0 uses static estimated coverage, which does not prove runtime coverage; architecture boundaries and policy packs are not configured. The only accepted exceptions to missing method obligations are the four dated 2026-12-14 above.
 
 2026-11-25: `.fallowrc.json` declares `test/*.test.ts` as test entry points and nothing else. The test gate script now starts `node --test` itself, and fallow finds test files only in a package script that begins with `node --test`; without the declaration it reported every test file as unused and estimated no test coverage.
