@@ -7,7 +7,7 @@ import { loadFlags } from '../src/flags.ts';
 import { fixture, cli } from './helpers.ts';
 
 // Runs `list` in dir with a module hook that swaps the command's src/flags.ts for a wrapper
-// recording the name and context of each isEnabled call, one JSON line per call.
+// recording, one JSON line per isEnabled call, the name and whether a context other than undefined was given.
 function listEvaluations(dir: string): string[] {
   const flags = pathToFileURL(resolve('src/flags.ts')).href;
   const spy = join(dir, 'spy.mjs');
@@ -18,7 +18,7 @@ import { loadFlags as load } from ${JSON.stringify(`${flags}?unspied`)};
 export function loadFlags(path) {
   const flags = load(path);
   return { ...flags, isEnabled(name, context) {
-    appendFileSync(${JSON.stringify(log)}, JSON.stringify({ name, context }) + '\\n');
+    appendFileSync(${JSON.stringify(log)}, JSON.stringify({ name, contextGiven: context !== undefined }) + '\\n');
     return flags.isEnabled(name, context);
   } };
 }
@@ -251,7 +251,7 @@ test('CLI-7: flipitty list prints a name, a tab and the state of every flag', ()
       assert.equal(result.stdout, expected, args.join(' '));
       assert.equal(result.stderr, '', args.join(' '));
     }
-    const calls = flags.names().map(name => JSON.stringify({ name }));
+    const calls = flags.names().map(name => JSON.stringify({ name, contextGiven: false }));
     assert.deepEqual(listEvaluations(dir), calls, 'each flag evaluated once, with no context');
     for (const body of ['{}', '{"$schema":"x"}']) {
       writeFileSync(path, body);
