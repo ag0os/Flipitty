@@ -1,6 +1,6 @@
 # Flipitty Contract
 
-2026-11-22. Covers file loading, rule evaluation, command behavior and verification. The lint computes proof counts. Coverage beyond these obligations is unknown. Discovered proposals await owner acceptance.
+2026-11-22. Covers file loading, rule evaluation, command behavior and verification. The lint computes proof counts. Coverage beyond these obligations is unknown. Discovered proposals await owner acceptance. So does the last sentence of CLI-8's statement, changed on 2026-12-15 to match the code while CLI-8 is agreed.
 
 ### FL-1 Boolean evaluation
 Status: agreed
