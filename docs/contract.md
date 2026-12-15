@@ -40,8 +40,8 @@ Proof: test 'CLI-1' in test/cli.test.ts.
 ### CLI-2 Answers and statuses
 Status: agreed
 Kind: functional
-Statement: The command prints `true` or `false` and its exit status carries the answer: 0 when the flag is on, 1 when it is off, 2 on an error (bad usage, an unreadable or invalid file, an invalid value for the flag).
-Reason: Shell conditionals must distinguish on, off and a failed evaluation.
+Statement: `flipitty eval` prints `true` or `false` and its exit status carries the answer: 0 when the flag is on, 1 when it is off, 2 on an error (bad usage, an unreadable or invalid file, an invalid value for the flag). `flipitty list` exits 0 when it has printed the list, an empty one included, and 2 on any error; it does not use 1.
+Reason: Shell conditionals must distinguish on, off and a failed evaluation, and a printed list from a failed one.
 Proof: test 'CLI-2' in test/cli.test.ts.
 
 ### CLI-3 Unknown-name warning
@@ -54,7 +54,7 @@ Proof: test 'CLI-3' in test/cli.test.ts.
 ### CLI-4 Arguments and help
 Status: discovered proposal
 Kind: functional
-Statement: Use flags.json in the current directory by default. Accept --file PATH before or after the flag name. --help and -h print usage with status 0 and empty stderr, including after eval. Accept only eval with one nonempty name; extra positionals are errors.
+Statement: Use flags.json in the current directory by default. Accept --file PATH before or after the command and its flag name. --help and -h print usage with status 0 and empty stderr, including after a command. Accept only eval with one nonempty name, or list with no other argument; extra positionals are errors.
 Reason: Predictable argument selection and contextual diagnostics make the command usable interactively and in scripts.
 Proof: test 'CLI-4' in test/cli.test.ts.
 
@@ -96,7 +96,7 @@ Proof: test 'CLI-5' in test/cli.test.ts.
 ### CLI-6 Explanatory help
 Status: discovered proposal
 Kind: functional
-Statement: Help contains usage, the true or false answer, statuses 0, 1 and 2, and the ./flags.json default unless --file is supplied. Run with no command, that help follows a missing-command diagnostic on stderr, with status 2 and empty stdout.
+Statement: Help names both commands. It contains the usage of each, eval's true or false answer with statuses 0, 1 and 2, list's rows of a name and true or false with statuses 0 and 2, and the ./flags.json default unless --file is supplied. Run with no command, that help follows a missing-command diagnostic on stderr, with status 2 and empty stdout.
 Reason: Shell users need to understand the answer and status convention before scripting.
 Proof: test 'CLI-6' in test/cli.test.ts.
 
@@ -106,3 +106,17 @@ Kind: functional
 Statement: The test gate fails if the test runner exits with a failure status or reports no tests or any failed, cancelled, skipped or todo test.
 Reason: A failing or omitted proof must not silently count as verification.
 Proof: test 'TOOL-2' in test/runner.test.ts.
+
+### CLI-7 Listing command
+Status: agreed
+Kind: functional
+Statement: `flipitty list` prints one line for every flag the flags file sets, in the order the library enumerates names: the name, one tab, then `true` or `false` as the library reports it. Nothing else is printed: no header, no other format, nothing on stderr, and nothing at all for a file that sets no flags. It reads ./flags.json by default or the file given by --file PATH before or after the command, and passes no evaluation context.
+Reason: A person or a script needs every flag the file sets in one call, in the words eval uses, and a flag name may contain spaces.
+Proof: test 'CLI-7' in test/cli.test.ts.
+
+### CLI-8 Listing errors
+Status: agreed
+Kind: functional
+Statement: A flag whose value is not a boolean fails the whole listing: `flipitty list` prints nothing on stdout, writes a diagnostic naming that flag on stderr and exits 2. A missing or unreadable file, invalid JSON or a non-object root gives nothing on stdout, the same one-line diagnostic eval writes and status 2. Any other argument, unknown option or other command word is a usage error with status 2; only the exact word `list` is accepted.
+Reason: Errors have empty stdout, so a script never reads part of a list as all of it, and one file fault reads the same from either command.
+Proof: test 'CLI-8' in test/cli.test.ts.

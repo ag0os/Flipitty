@@ -4,8 +4,9 @@ import { resolve } from 'node:path';
 import { loadFlags } from './flags.ts';
 
 const help = `Usage: flipitty eval <flag> [--file PATH]
-Prints true or false.
-Exit status: 0 on, 1 off, 2 error.
+       flipitty list [--file PATH]
+eval prints true or false. Exit status: 0 on, 1 off, 2 error.
+list prints each flag's name, a tab, then true or false. Exit status: 0 listed, 2 error.
 Reads ./flags.json unless --file is given.`;
 const missingFileValue = 'option "--file" needs a value';
 
@@ -18,24 +19,26 @@ function commandError(command?: string): string | undefined {
   if (command === undefined) {
     return 'missing command';
   }
-  if (command !== 'eval') {
+  if (command !== 'eval' && command !== 'list') {
     return `unknown command ${JSON.stringify(command)}`;
   }
   return undefined;
 }
 
-function flagError(flag?: string, extra?: string): string | undefined {
-  if (!flag) {
-    return 'missing flag name';
-  }
-  if (extra !== undefined) {
-    return `extra argument ${JSON.stringify(extra)}`;
-  }
-  return undefined;
+function extraError(extra?: string): string | undefined {
+  return extra === undefined ? undefined : `extra argument ${JSON.stringify(extra)}`;
 }
 
-function argumentError([command, flag, extra]: string[], file: string): string | undefined {
-  return commandError(command) ?? flagError(flag, extra) ?? (file ? undefined : missingFileValue);
+function flagError(flag?: string, extra?: string): string | undefined {
+  return flag ? extraError(extra) : 'missing flag name';
+}
+
+function operandError([command, ...operands]: string[]): string | undefined {
+  return command === 'list' ? extraError(operands[0]) : flagError(operands[0], operands[1]);
+}
+
+function argumentError(positionals: string[], file: string): string | undefined {
+  return commandError(positionals[0]) ?? operandError(positionals) ?? (file ? undefined : missingFileValue);
 }
 
 function evaluateFlag(flag: string, file: string): number {
@@ -46,6 +49,14 @@ function evaluateFlag(flag: string, file: string): number {
   const enabled = flags.isEnabled(flag);
   console.log(enabled);
   return enabled ? 0 : 1;
+}
+
+// Every row is built before any is written, so a bad value leaves stdout empty.
+function listFlags(file: string): number {
+  const flags = loadFlags(file);
+  const rows = flags.names().map(name => `${name}\t${flags.isEnabled(name)}\n`);
+  process.stdout.write(rows.join(''));
+  return 0;
 }
 
 // Node gives a value passed to --help and a value missing from --file one code; its message names the option.
@@ -82,7 +93,8 @@ function main(): number {
     if (problem) {
       return usageError(problem);
     }
-    return evaluateFlag(positionals[1]!, resolve(values.file!));
+    const file = resolve(values.file!);
+    return positionals[0] === 'list' ? listFlags(file) : evaluateFlag(positionals[1]!, file);
   } catch (error) {
     return reportError(error as Error & { code?: string });
   }

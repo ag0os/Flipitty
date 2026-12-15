@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { loadFlags } from '../src/flags.ts';
 import { fixture, cli } from './helpers.ts';
 
 test('CLI-1: flipitty eval reports the selected file library value', () => {
@@ -26,9 +27,19 @@ test('CLI-2: answer statuses differ from usage, file and rule errors', () => {
       assert.equal(result.stdout, `${status === 0}\n`);
       assert.equal(result.stderr, '');
     }
+    const valid = join(dir, 'valid.json');
+    const empty = join(dir, 'empty.json');
+    writeFileSync(valid, '{"off":false}');
+    writeFileSync(empty, '{}');
+    for (const file of [valid, empty]) {
+      assert.equal(cli(['list', '--file', file], dir).status, 0, file);
+    }
     const invalidArguments = [
       [],
+      ['ls'],
+      ['list', 'extra'],
       ['list'],
+      ['list', '--file', 'missing.json'],
       ['eval'],
       ['eval', 'on', '--file'],
       ['eval', 'on', 'extra'],
@@ -63,7 +74,12 @@ test('CLI-3: absent flag is off with a warning naming flag and file', () => {
 test('CLI-4: file option order, help and contextual diagnostics', () => {
   fixture('{"on":true,"bad":5}', (path, dir) => {
     assert.equal(cli(['eval', '--file', path, 'on'], dir).status, 0);
-    for (const args of [['--help'], ['eval', '--help'], ['eval', '-h']]) {
+    const listable = join(dir, 'listable.json');
+    writeFileSync(listable, '{"on":true}');
+    for (const args of [['list', '--file', listable], ['--file', listable, 'list']]) {
+      assert.equal(cli(args, dir).status, 0, JSON.stringify(args));
+    }
+    for (const args of [['--help'], ['eval', '--help'], ['eval', '-h'], ['list', '--help'], ['list', '-h']]) {
       const result = cli(args, dir);
       assert.equal(result.status, 0);
       assert.match(result.stdout, /Usage: flipitty eval/);
@@ -75,7 +91,7 @@ test('CLI-4: file option order, help and contextual diagnostics', () => {
       assert.ok(result.stderr.includes(flag));
       assert.ok(result.stderr.includes(file));
     }
-    for (const args of [['get', 'on'], ['eval', '']]) {
+    for (const args of [['get', 'on'], ['eval', ''], ['list', 'on'], ['list', '--file', listable, 'on']]) {
       const result = cli(args, dir);
       assert.equal(result.status, 2, JSON.stringify(args));
       assert.equal(result.stdout, '');
@@ -156,12 +172,22 @@ test('CLI-6: help explains answers, statuses and default file', () => {
     const result = cli(['--help'], dir);
     assert.equal(result.status, 0);
     assert.equal(result.stderr, '');
-    for (const word of ['Usage:', 'true', 'false', './flags.json', '--file']) {
+    for (const word of ['Usage:', 'flipitty eval', 'flipitty list', 'true', 'false', './flags.json', '--file']) {
       assert.ok(result.stdout.includes(word), word);
     }
+    const lines = result.stdout.split('\n');
+    const evalLine = lines.find(line => line.startsWith('eval '));
+    const listLine = lines.find(line => line.startsWith('list '));
+    assert.ok(evalLine && listLine, 'a line for each command');
     for (const [status, meaning] of [['0', 'on'], ['1', 'off'], ['2', 'error']]) {
-      assert.match(result.stdout, new RegExp(`\\b${status}\\b[^\\d\\n]*\\b${meaning}\\b`), `${status} ${meaning}`);
+      assert.match(evalLine, new RegExp(`\\b${status}\\b[^\\d\\n]*\\b${meaning}\\b`), `eval ${status} ${meaning}`);
     }
+    for (const word of ['name', 'tab', 'true', 'false']) {
+      assert.match(listLine, new RegExp(`\\b${word}\\b`), `list ${word}`);
+    }
+    assert.match(listLine, /\b0\b[^\d\n]*\blisted\b/, 'list 0 listed');
+    assert.match(listLine, /\b2\b[^\d\n]*\berror\b/, 'list 2 error');
+    assert.doesNotMatch(listLine, /\b1\b/, 'list does not use 1');
     assert.ok(result.stdout.trim().split('\n').length >= 3);
 
     const bare = cli([], dir);
@@ -169,5 +195,75 @@ test('CLI-6: help explains answers, statuses and default file', () => {
     assert.equal(bare.stdout, '');
     assert.match(bare.stderr, /^flipitty: missing command\n/);
     assert.ok(bare.stderr.includes(result.stdout));
+  });
+});
+
+test('CLI-7: flipitty list prints a name, a tab and the state of every flag', () => {
+  fixture('{"search":false,"$schema":"x","new checkout":true,"10":true,"2":false}', (path, dir) => {
+    const flags = loadFlags(path);
+    const rows = flags.names().map(name => `${name}\t${flags.isEnabled(name)}\n`).join('');
+    assert.equal(rows, '2\tfalse\n10\ttrue\nsearch\tfalse\nnew checkout\ttrue\n', 'library order differs from file and sorted order');
+    const other = join(dir, 'other.json');
+    writeFileSync(other, '{"other":true}');
+    for (const [args, expected] of [
+      [['list'], rows],
+      [['list', '--file', other], 'other\ttrue\n'],
+      [['--file', other, 'list'], 'other\ttrue\n']
+    ] as const) {
+      const result = cli([...args], dir);
+      assert.equal(result.error, undefined);
+      assert.equal(result.status, 0, args.join(' '));
+      assert.equal(result.stdout, expected, args.join(' '));
+      assert.equal(result.stderr, '', args.join(' '));
+    }
+    for (const body of ['{}', '{"$schema":"x"}']) {
+      writeFileSync(path, body);
+      const result = cli(['list'], dir);
+      assert.equal(result.status, 0, body);
+      assert.equal(result.stdout, '', body);
+      assert.equal(result.stderr, '', body);
+    }
+  });
+});
+
+test('CLI-8: flipitty list fails whole, as eval does, on bad values, files and usage', () => {
+  fixture('{"on":true,"bad":5,"off":false}', (path, dir) => {
+    const listed = cli(['list'], dir);
+    assert.equal(listed.status, 2);
+    assert.equal(listed.stdout, '');
+    assert.equal(listed.stderr, cli(['eval', 'bad'], dir).stderr);
+    assert.equal(listed.stderr.trim().split('\n').length, 1);
+    assert.ok(listed.stderr.split(path).join('').includes('"bad"'), 'names the flag');
+    const empty = join(dir, 'empty.json');
+    const array = join(dir, 'array.json');
+    writeFileSync(empty, '');
+    writeFileSync(array, '[]');
+    for (const file of ['missing.json', dir, empty, array]) {
+      const result = cli(['list', '--file', file], dir);
+      assert.equal(result.status, 2, file);
+      assert.equal(result.stdout, '', file);
+      assert.match(result.stderr, /^flipitty: [^\n]*\n$/, file);
+      assert.equal(result.stderr, cli(['eval', 'on', '--file', file], dir).stderr, file);
+    }
+    writeFileSync(path, '{"on":true}');
+    const mistakes = [
+      { args: ['list', 'extra'], words: ['extra argument', 'extra'] },
+      { args: ['list', '--json'], words: ['unknown option', '--json'] },
+      { args: ['list', '--file'], words: ['--file', 'value'] },
+      { args: ['ls'], words: ['unknown command', 'ls'] },
+      { args: ['List'], words: ['unknown command', 'List'] },
+      { args: ['lists'], words: ['unknown command', 'lists'] }
+    ];
+    for (const { args, words } of mistakes) {
+      const result = cli(args, dir);
+      assert.equal(result.status, 2, args.join(' '));
+      assert.equal(result.stdout, '', args.join(' '));
+      const [diagnostic, ...rest] = result.stderr.split('\n');
+      assert.match(diagnostic, /^flipitty: /, args.join(' '));
+      assert.match(rest.join('\n'), /flipitty list/, `${args.join(' ')} is followed by the help`);
+      for (const word of words) {
+        assert.ok(diagnostic.includes(word), `${args.join(' ')}: ${word}`);
+      }
+    }
   });
 });
