@@ -76,6 +76,9 @@ function reportError(failure: Error & { code?: string }): number {
   return 2;
 }
 
+// Fallow scores main's CRAP from an estimated coverage of none, as the tests run the command as a subprocess;
+// measured coverage of those subprocesses shows every branch of main runs.
+// fallow-ignore-next-line complexity
 function main(): number {
   try {
     const { values, positionals } = parseArgs({
