@@ -1,9 +1,38 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { loadFlags } from '../src/flags.ts';
 import { fixture, cli } from './helpers.ts';
+
+// Runs `list` in dir with a module hook that swaps the command's src/flags.ts for a wrapper
+// recording the name and context of each isEnabled call, one JSON line per call.
+function listEvaluations(dir: string): string[] {
+  const flags = pathToFileURL(resolve('src/flags.ts')).href;
+  const spy = join(dir, 'spy.mjs');
+  const hook = join(dir, 'hook.mjs');
+  const log = join(dir, 'evaluations.log');
+  writeFileSync(spy, `import { appendFileSync } from 'node:fs';
+import { loadFlags as load } from ${JSON.stringify(`${flags}?unspied`)};
+export function loadFlags(path) {
+  const flags = load(path);
+  return { ...flags, isEnabled(name, context) {
+    appendFileSync(${JSON.stringify(log)}, JSON.stringify({ name, context }) + '\\n');
+    return flags.isEnabled(name, context);
+  } };
+}
+`);
+  writeFileSync(hook, `import { registerHooks } from 'node:module';
+registerHooks({ resolve(specifier, context, next) {
+  const result = next(specifier, context);
+  return result.url === ${JSON.stringify(flags)} ? { url: ${JSON.stringify(pathToFileURL(spy).href)}, format: 'module', shortCircuit: true } : result;
+} });
+`);
+  const result = cli(['list'], dir, { ...process.env, NODE_OPTIONS: `--import=${pathToFileURL(hook).href}` });
+  assert.equal(result.status, 0, result.stderr);
+  return readFileSync(log, 'utf8').trim().split('\n');
+}
 
 test('CLI-1: flipitty eval reports the selected file library value', () => {
   fixture('{"yes":false,"no":true}', (_, dir) => {
@@ -216,6 +245,8 @@ test('CLI-7: flipitty list prints a name, a tab and the state of every flag', ()
       assert.equal(result.stdout, expected, args.join(' '));
       assert.equal(result.stderr, '', args.join(' '));
     }
+    const calls = flags.names().map(name => JSON.stringify({ name }));
+    assert.deepEqual(listEvaluations(dir), calls, 'each flag evaluated once, with no context');
     for (const body of ['{}', '{"$schema":"x"}']) {
       writeFileSync(path, body);
       const result = cli(['list'], dir);
