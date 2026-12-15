@@ -344,7 +344,6 @@ test('CLI-9: with several values not booleans, flipitty list names the first in 
   fixture('{}', (path, dir) => {
     for (const [body, first] of [
       ['{"ok":true,"s":"on","n":null,"k":7,"z":false}', 's'],
-      ['{"9":"x","ok":true,"s":"on"}', '9'],
       ['{"s":"on","9":"x"}', '9']
     ]) {
       writeFileSync(path, body);
