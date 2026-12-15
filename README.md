@@ -1,14 +1,21 @@
 # Flipitty
 
-A feature flag library and command over a JSON file. It runs from a checkout on Node 24 and is not an installable package yet.
+A feature flag library and commands over a JSON file. It runs from a checkout on Node 24 and is not an installable package yet.
 
 ```sh
 mise exec -- ./src/cli.ts eval newCheckout
 # true, status 0 when on
 # false, status 1 when off
+mise exec -- ./src/cli.ts list
+# newCheckout<TAB>true
+# search<TAB>false
 ```
 
-Use `--file PATH` before or after the name to select another file. The default is `./flags.json`. An absent name answers false with status 1 and a warning on stderr. Usage, file and rule errors exit 2 with a diagnostic on stderr and no answer. `--help` explains the command and statuses.
+`eval` answers for one flag. An absent name answers false with status 1 and a warning on stderr.
+
+`list` prints a line for every flag the file sets: the name, one tab, then `true` or `false`, in the order the library enumerates names (names that look like whole numbers come first). It has no header and no other format, prints nothing for a file that sets no flags, and exits 0 when it has printed the list. A flag whose value is not a boolean fails the whole listing.
+
+Use `--file PATH` before or after the command and its arguments to select another file. The default is `./flags.json`. Usage, file and rule errors exit 2 with a diagnostic on stderr and nothing on stdout. `--help` explains both commands and their statuses.
 
 Load once, then query the snapshot:
 
