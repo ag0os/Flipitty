@@ -292,12 +292,6 @@ test('CLI-8: flipitty list fails whole, as eval does, on bad values, files and u
     assert.equal(listed.stderr, cli(['eval', 'bad'], dir).stderr);
     assert.equal(listed.stderr.trim().split('\n').length, 1);
     assert.ok(listed.stderr.split(path).join('').includes('"bad"'), 'names the flag');
-    for (const [body, first] of [['{"ok":true,"s":"on","n":null,"k":7,"z":false}', 's'], ['{"9":"x","ok":true,"s":"on"}', '9']]) {
-      writeFileSync(path, body);
-      const result = cli(['list'], dir);
-      assert.equal(result.status, 2, body);
-      assert.equal(result.stderr, cli(['eval', first], dir).stderr, `${body} names ${first} only`);
-    }
     const empty = join(dir, 'empty.json');
     const array = join(dir, 'array.json');
     writeFileSync(empty, '');
@@ -337,6 +331,22 @@ test('CLI-8: flipitty list fails whole, as eval does, on bad values, files and u
       assert.equal(result.status, 0, args.join(' '));
       assert.equal(result.stdout, help, args.join(' '));
       assert.equal(result.stderr, '', args.join(' '));
+    }
+  });
+});
+
+test('CLI-9: with several values not booleans, flipitty list names the first in the library order', () => {
+  fixture('{}', (path, dir) => {
+    for (const [body, first] of [
+      ['{"ok":true,"s":"on","n":null,"k":7,"z":false}', 's'],
+      ['{"9":"x","ok":true,"s":"on"}', '9'],
+      ['{"s":"on","9":"x"}', '9']
+    ]) {
+      writeFileSync(path, body);
+      const result = cli(['list'], dir);
+      assert.equal(result.status, 2, body);
+      assert.equal(result.stdout, '', body);
+      assert.equal(result.stderr, cli(['eval', first], dir).stderr, `${body} names ${first} only`);
     }
   });
 });
