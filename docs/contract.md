@@ -54,7 +54,7 @@ Proof: test 'CLI-3' in test/cli.test.ts.
 ### CLI-4 Arguments and help
 Status: discovered proposal
 Kind: functional
-Statement: Use flags.json in the current directory by default. Accept --file PATH before or after the command and its flag name. --help and -h print usage with status 0 and empty stderr, including after a command. Accept only eval with one nonempty name, or list with no other argument; extra positionals are errors.
+Statement: Use flags.json in the current directory by default. Accept --file PATH before or after the command and its flag name. Accept only eval with one nonempty name, or list with no other argument; extra positionals are errors. --help or -h, before or after a command, prints the same help on stdout with status 0 and empty stderr whatever the other positionals are: an unknown or missing command word, a missing name, an extra argument or an empty --file value does not stop it. An unknown option, a value given to --help, or --file followed by nothing or by another option is still a usage error.
 Reason: Predictable argument selection and contextual diagnostics make the command usable interactively and in scripts.
 Proof: test 'CLI-4' in test/cli.test.ts.
 
@@ -117,6 +117,6 @@ Proof: test 'CLI-7' in test/cli.test.ts.
 ### CLI-8 Listing errors
 Status: agreed
 Kind: functional
-Statement: A flag whose value is not a boolean fails the whole listing: `flipitty list` prints nothing on stdout, writes a diagnostic naming that flag on stderr and exits 2. A missing or unreadable file, invalid JSON or a non-object root gives nothing on stdout, the same one-line diagnostic eval writes and status 2. Any other argument, unknown option or other command word is a usage error with status 2; only the exact word `list` is accepted.
+Statement: A flag whose value is not a boolean fails the whole listing: `flipitty list` prints nothing on stdout, writes a diagnostic naming that flag on stderr and exits 2. A missing or unreadable file, invalid JSON or a non-object root gives nothing on stdout, the same one-line diagnostic eval writes and status 2. Any other argument, unknown option or other command word is a usage error with status 2, except that --help or -h prints the help as CLI-4 states; an unknown option is a usage error even then. Only the exact word `list` is accepted.
 Reason: Errors have empty stdout, so a script never reads part of a list as all of it, and one file fault reads the same from either command.
 Proof: test 'CLI-8' in test/cli.test.ts.

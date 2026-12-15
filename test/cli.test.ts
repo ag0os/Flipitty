@@ -108,11 +108,17 @@ test('CLI-4: file option order, help and contextual diagnostics', () => {
     for (const args of [['list', '--file', listable], ['--file', listable, 'list']]) {
       assert.equal(cli(args, dir).status, 0, JSON.stringify(args));
     }
-    for (const args of [['--help'], ['eval', '--help'], ['eval', '-h'], ['list', '--help'], ['list', '-h']]) {
+    const help = cli(['--help'], dir).stdout;
+    assert.match(help, /Usage: flipitty eval[^]*flipitty list/);
+    const helpWins = [
+      ['eval', '--help'], ['eval', '-h'], ['list', '--help'], ['list', '-h'],
+      ['evl', '--help'], ['eval', 'a', 'b', '--help'], ['--help', 'eval', '--file=']
+    ];
+    for (const args of helpWins) {
       const result = cli(args, dir);
-      assert.equal(result.status, 0);
-      assert.match(result.stdout, /Usage: flipitty eval/);
-      assert.equal(result.stderr, '');
+      assert.equal(result.status, 0, JSON.stringify(args));
+      assert.equal(result.stdout, help, JSON.stringify(args));
+      assert.equal(result.stderr, '', JSON.stringify(args));
     }
     for (const [flag, file] of [['bad', path], ['on', 'missing.json']] as const) {
       const result = cli(['eval', flag, '--file', file], dir);
@@ -120,7 +126,7 @@ test('CLI-4: file option order, help and contextual diagnostics', () => {
       assert.ok(result.stderr.includes(flag));
       assert.ok(result.stderr.includes(file));
     }
-    for (const args of [['get', 'on'], ['eval', ''], ['list', 'on'], ['list', '--file', listable, 'on']]) {
+    for (const args of [['get', 'on'], ['eval', ''], ['list', 'on'], ['list', '--file', listable, 'on'], ['evl', '--help', '--json']]) {
       const result = cli(args, dir);
       assert.equal(result.status, 2, JSON.stringify(args));
       assert.equal(result.stdout, '');
@@ -281,6 +287,7 @@ test('CLI-8: flipitty list fails whole, as eval does, on bad values, files and u
       { args: ['list', 'extra'], words: ['extra argument', 'extra'] },
       { args: ['list', '--json'], words: ['unknown option', '--json'] },
       { args: ['list', '--file'], words: ['--file', 'value'] },
+      { args: ['list', '--help', 'extra', '--json'], words: ['unknown option', '--json'] },
       { args: ['ls'], words: ['unknown command', 'ls'] },
       { args: ['List'], words: ['unknown command', 'List'] },
       { args: ['lists'], words: ['unknown command', 'lists'] }
@@ -295,6 +302,13 @@ test('CLI-8: flipitty list fails whole, as eval does, on bad values, files and u
       for (const word of words) {
         assert.ok(diagnostic.includes(word), `${args.join(' ')}: ${word}`);
       }
+    }
+    const help = cli(['--help'], dir).stdout;
+    for (const args of [['list', 'extra', '--help'], ['ls', '--help'], ['ls', '-h', 'extra']]) {
+      const result = cli(args, dir);
+      assert.equal(result.status, 0, args.join(' '));
+      assert.equal(result.stdout, help, args.join(' '));
+      assert.equal(result.stderr, '', args.join(' '));
     }
   });
 });
