@@ -101,7 +101,7 @@ test('CLI-3: absent flag is off with a warning naming flag and file', () => {
 });
 
 test('CLI-4: file option order, help and contextual diagnostics', () => {
-  fixture('{"on":true,"bad":5}', (path, dir) => {
+  fixture('{"on":true,"bad":5,"--help":true}', (path, dir) => {
     assert.equal(cli(['eval', '--file', path, 'on'], dir).status, 0);
     const listable = join(dir, 'listable.json');
     writeFileSync(listable, '{"on":true}');
@@ -112,7 +112,8 @@ test('CLI-4: file option order, help and contextual diagnostics', () => {
     assert.match(help, /Usage: flipitty eval[^]*flipitty list/);
     const helpWins = [
       ['eval', '--help'], ['eval', '-h'], ['list', '--help'], ['list', '-h'],
-      ['evl', '--help'], ['eval', 'a', 'b', '--help'], ['--help', 'eval', '--file=']
+      ['evl', '--help'], ['eval', 'a', 'b', '--help'], ['--help', 'eval', '--file='], ['--file', '', '--help'],
+      ['--help', '--']
     ];
     for (const args of helpWins) {
       const result = cli(args, dir);
@@ -131,6 +132,26 @@ test('CLI-4: file option order, help and contextual diagnostics', () => {
       assert.equal(result.status, 2, JSON.stringify(args));
       assert.equal(result.stdout, '');
     }
+    const usageMistakes = [
+      { args: ['--help', '--file'], words: ['--file', 'value'] },
+      { args: ['--file', '--help'], words: ['--file', 'value'] },
+      { args: ['list', '--file', '-h'], words: ['--file', 'value'] },
+      { args: ['--', '--help'], words: ['unknown command', '"--help"'] },
+      { args: ['list', '--', '--help'], words: ['extra argument', '"--help"'] }
+    ];
+    for (const { args, words } of usageMistakes) {
+      const result = cli(args, dir);
+      assert.equal(result.status, 2, JSON.stringify(args));
+      assert.equal(result.stdout, '', JSON.stringify(args));
+      const [diagnostic] = result.stderr.split('\n');
+      for (const word of words) {
+        assert.ok(diagnostic.includes(word), `${JSON.stringify(args)}: ${word}`);
+      }
+    }
+    const afterDoubleDash = cli(['eval', '--', '--help'], dir);
+    assert.equal(afterDoubleDash.status, 0, 'eval -- --help answers for the flag named --help');
+    assert.equal(afterDoubleDash.stdout, 'true\n');
+    assert.equal(afterDoubleDash.stderr, '');
   });
 });
 
