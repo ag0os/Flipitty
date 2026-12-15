@@ -108,6 +108,10 @@ test('CLI-4: file option order, help and contextual diagnostics', () => {
     for (const args of [['list', '--file', listable], ['--file', listable, 'list']]) {
       assert.equal(cli(args, dir).status, 0, JSON.stringify(args));
     }
+    writeFileSync(join(dir, '-flags.json'), '{"dashed":true}');
+    const joined = cli(['--file=-flags.json', 'list'], dir);
+    assert.equal(joined.status, 0, '--file=-flags.json lists the file of that name');
+    assert.equal(joined.stdout, 'dashed\ttrue\n', '--file=-flags.json lists the file of that name');
     const help = cli(['--help'], dir).stdout;
     assert.match(help, /Usage: flipitty eval[^]*flipitty list/);
     const helpWins = [
@@ -136,6 +140,7 @@ test('CLI-4: file option order, help and contextual diagnostics', () => {
       { args: ['--help', '--file'], words: ['--file', 'value'] },
       { args: ['--file', '--help'], words: ['--file', 'value'] },
       { args: ['list', '--file', '-h'], words: ['--file', 'value'] },
+      { args: ['--file', '-flags.json', 'list'], words: ['--file', 'value'] },
       { args: ['--', '--help'], words: ['unknown command', '"--help"'] },
       { args: ['list', '--', '--help'], words: ['extra argument', '"--help"'] }
     ];

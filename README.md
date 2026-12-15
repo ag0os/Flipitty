@@ -15,7 +15,7 @@ mise exec -- ./src/cli.ts list
 
 `list` prints a line for every flag the file sets: the name, one tab, then `true` or `false`, in the order the library enumerates names. That is not always the order of the file: today, for example, names that are whole numbers, such as `2` and `10`, come first, in ascending order. It has no header and no other format, prints nothing for a file that sets no flags, and exits 0 when it has printed the list. A flag whose value is not a boolean fails the whole listing.
 
-Use `--file PATH` before or after the command and its arguments to select another file. The default is `./flags.json`. Usage, file and rule errors exit 2 with a diagnostic on stderr and nothing on stdout. `--help` explains both commands and their statuses.
+Use `--file PATH` before or after the command and its arguments to select another file, written `--file=PATH` when the path begins with `-`. The default is `./flags.json`. Usage, file and rule errors exit 2 with a diagnostic on stderr and nothing on stdout. `--help` explains both commands and their statuses.
 
 Load once, then query the snapshot:
 
