@@ -117,6 +117,6 @@ Proof: test 'CLI-7' in test/cli.test.ts.
 ### CLI-8 Listing errors
 Status: agreed
 Kind: functional
-Statement: A flag whose value is not a boolean fails the whole listing: `flipitty list` prints nothing on stdout, writes a diagnostic naming that flag on stderr and exits 2. A missing or unreadable file, invalid JSON or a non-object root gives nothing on stdout, the same one-line diagnostic eval writes and status 2. Any other argument, unknown option or other command word is a usage error with status 2, except that --help or -h prints the help as CLI-4 states; an unknown option is a usage error even then. Only the exact word `list` is accepted.
+Statement: A flag whose value is not a boolean fails the whole listing: `flipitty list` prints nothing on stdout, writes a diagnostic naming that flag on stderr and exits 2. When several values are not booleans the diagnostic names only the first in the order the library enumerates names; which one it names is a proposal the owner has not ruled on. A missing or unreadable file, invalid JSON or a non-object root gives nothing on stdout, the same one-line diagnostic eval writes and status 2. Any other argument, unknown option or other command word is a usage error with status 2, except that --help or -h prints the help as CLI-4 states; an unknown option is a usage error even then. Only the exact word `list` is accepted.
 Reason: Errors have empty stdout, so a script never reads part of a list as all of it, and one file fault reads the same from either command.
 Proof: test 'CLI-8' in test/cli.test.ts.
