@@ -29,6 +29,7 @@ Known gaps:
 - The package exports target is not validated for consumption; use remains checkout-only.
 - JavaScript tooling unused locals, assertion quality and clones below fallow thresholds require review.
 - Branch-age and commit-label enforcement remains manual.
+- Fallow cannot see coverage of code run as a subprocess, so the CRAP score of `main` in src/cli.ts is ignored by a `fallow-ignore-next-line complexity` comment (owner, 2026-12-15); no check limits such comments elsewhere.
 
 TypeScript remains pinned to 5.9.3. Fallow 3.46.0 uses static estimated coverage, which does not prove runtime coverage; architecture boundaries and policy packs are not configured. The only accepted exceptions to missing method obligations are the four dated 2026-12-14 above.
 
