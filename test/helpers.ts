@@ -15,11 +15,11 @@ export function fixture(body: string, run: (path: string, dir: string) => void) 
   }
 }
 
-export function cli(args: string[], cwd: string) {
+export function cli(args: string[], cwd: string, env: NodeJS.ProcessEnv = process.env) {
   const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
   const executable = resolve(pkg.bin.flipitty);
   assertExecutable(executable);
-  return spawnSync(executable, args, { cwd, encoding: 'utf8' });
+  return spawnSync(executable, args, { cwd, encoding: 'utf8', env });
 }
 
 function assertExecutable(path: string) {
